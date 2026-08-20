@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VERITY</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', monospace;
+        }
+
+        body {
+            background: #050500;
+            color: #e0e000;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* === PANTALLA DE CARGA === */
+        #pantalla-carga {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+            transition: opacity 1.5s ease;
+        }
+
+        .ojo-carga {
+            width: 100px;
+            height: 100px;
+            background: radial-gradient(circle, #ffff00 0%, #b8b800 50%, #444400 100%);
+            border-radius: 50%;
+            position: relative;
+            margin-bottom: 30px;
+            animation: parpadeo 2.5s infinite;
+            box-shadow: 0 0 60px rgba(224, 224, 0, 0.5);
+        }
+
+        .pupila {
+            position: absolute;
+            width: 35px;
+            height: 35px;
+            background: #000;
+            border-radius: 50%;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        @keyframes parpadeo {
+            0%, 92%, 100% { transform: scaleY(1); }
+            96% { transform: scaleY(0.02); }
+        }
+
+        .texto-carga {
+            color: #e0e000;
+            font-size: 16px;
+            letter-spacing: 4px;
+            margin-bottom: 10px;
+        }
+
+        .porcentaje {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        .barra-carga {
+            width: 280px;
+            height: 8px;
+            background: #1a1a00;
+            margin-top: 10px;
+            border-radius: 4px;
+            overflow: hidden;
+            border: 1px solid #333300;
+        }
+
+        .llenado {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #e0e000, #ffcc00, #ff8800);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+            box-shadow: 0 0 10px rgba(224, 224, 0, 0.6);
+        }
+
+        .binario {
+            font-size: 12px;
+            color: #666;
+            margin-top: 15px;
+            letter-spacing: 3px;
+        }
+
+        /* === CONTENEDOR PRINCIPAL === */
+        #contenedor-principal {
+            display: none;
+            flex-direction: column;
+            height: 100vh;
+            max-width: 900px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* === CABECERA === */
+        .cabecera {
+            padding: 12px 15px;
+            border-bottom: 1px solid #2a2a00;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: linear-gradient(180deg, #1a1a00, #0a0a00);
+        }
+
+        .info-ia {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .ojo-icono {
+            width: 45px;
+            height: 45px;
+            background: radial-gradient(circle, #ffff00 0%, #b8b800 70%);
+            border-radius: 50%;
+            position: relative;
+            box-shadow: 0 0 15px rgba(224, 224, 0, 0.4);
+        }
+
+        .ojo-icono .pupila {
+            width: 16px;
+            height: 16px;
+        }
+
+        .nombre-ia {
+            font-size: 20px;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        .estado-conexion {
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .estado-seguro { color: #00ff00; }
+        .estado-enojada { color: #ff3333; animation: parpadeo-enojada 0.3s infinite; }
+        .estado-empatica { color: #ffccff; animation: latido 1.5s infinite; }
+
+        @keyframes parpadeo-enojada {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.2; }
+        }
+
+        @keyframes latido {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        .puntito {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        /* === BARRA DE ESTADO === */
+        .barra-estado {
+            display: flex;
+            padding: 8px 15px;
+            border-bottom: 1px solid #2a2a00;
+            font-size: 13px;
+            gap: 20px;
+            flex-wrap: wrap;
+            background: #0a0a00;
+        }
+
+        .stat {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .barra-vida {
+            width: 120px;
+            height: 10px;
+            background: #222;
+            border-radius: 5px;
+            overflow: hidden;
+            border: 1px solid #444;
+        }
+
+        .vida-llena {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #00ff00, #88ff00);
+            transition: width 0.5s ease, background 0.5s ease;
+        }
+
+        .barra-empatia {
+            width: 120px;
+            height: 10px;
+            background: #222;
+            border-radius: 5px;
+            overflow: hidden;
+            border: 1px solid #444;
+        }
+
+        .empatia-llena {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #ff66aa, #ff99cc);
+            transition: width 0.5s ease;
+        }
+
+        /* === CHAT === */
+        .zona-chat {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            background: linear-gradient(180deg, #0a0a00, #050500);
+        }
+
+        .mensaje {
+            max-width: 85%;
+            padding: 14px 18px;
+            border-radius: 10px;
+            line-height: 1.8;
+            position: relative;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        .mensaje-usuario {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            align-self: flex-end;
+            color: #fff;
+            border-bottom-right-radius: 4px;
+        }
+
+        .mensaje-ia {
+            background: #1c1c00;
+            border: 1px solid #3a3a00;
+            align-self: flex-start;
+            border-left: 4px solid #e0e000;
+            border-bottom-left-radius: 4px;
+            color: #ffffaa;
+        }
+
+        .mensaje-enojada {
+            background: #2c0000;
+            border: 2px solid #ff2222;
+            border-left-color: #ff2222;
+            color: #ff8888;
+            animation: temblor 0.3s ease-in-out;
+        }
+
+        .mensaje-empatico {
+            background: #1a0f1a;
+            border: 2px solid #ff66aa;
+            border-left-color: #ff66aa;
+            color: #ffccff;
+            animation: suavidad 0.5s ease-in-out;
+        }
+
+        @keyframes temblor {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        @keyframes suavidad {
+            0% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+
+        .etiqueta {
+            font-size: 13px;
+            opacity: 0.5;
+            margin-bottom: 6px;
+            display: block;
+            font-weight: bold;
+        }
+
+        /* === ENTRADA DE TEXTO === */
+        .zona-entrada {
+            padding: 15px;
+            border-top: 1px solid #2a2a00;
+            display: flex;
+            gap: 10px;
+            background: #0a0a00;
+        }
+
+        #entrada-texto {
+            flex: 1;
+            padding: 14px 18px;
+            background: #1a1a1a;
+            border: 1px solid #333;
+            color: #fff;
+            border-radius: 8px;
+            font-size: 16px;
+            outline: none;
+        }
+
+        #entrada-texto:focus {
+            border-color: #e0e000;
+            box-shadow: 0 0 10px rgba(224, 224, 0, 0.4);
+        }
+
+        .efecto-escribiendo {
+            font-style: italic;
+            opacity: 0.6;
+        }
+    </style>
+</head>
+<body>
+
+<!-- === PANTALLA DE CARGA === -->
+<div id="pantalla-carga">
+    <div class="ojo-carga">
+        <div class="pupila"></div>
+    </div>
+    <p class="texto-carga">CONECTANDO CON EL CORAZÓN...</p>
+    <p class="porcentaje" id="porcentaje-carga">0%</p>
+    <div class="barra-carga"><div class="llenado" id="barra-llenado"></div></div>
+    <p class="binario" id="binario-carga">01001010 01100001 01110110 01100001</p>
+</div>
+
+<!-- === PANTALLA PRINCIPAL === -->
+<div id="contenedor-principal">
+    <div class="cabecera">
+        <div class="info-ia">
+            <div class="ojo-icono"><div class="pupila"></div></div>
+            <div>
+                <div class="nombre-ia">VERITY 🧠💛</div>
+            </div>
+        </div>
+        <div class="estado-conexion" id="estado-sistema">
+            <div class="puntito estado-seguro" id="puntito-estado"></div>
+            <span id="texto-estado">Conectada</span>
+        </div>
+    </div>
+
+    <div class="barra-estado">
+        <div class="stat">📅 Día <span id="dia-actual">1</span></div>
+        <div class="stat">❤️ Energía: <span id="porcentaje-vida">100%</span>
+            <div class="barra-vida"><div class="vida-llena" id="barra-vida"></div></div>
+        </div>
+        <div class="stat">💗 Empatía: <span id="porcentaje-empatia">100%</span>
+            <div class="barra-empatia"><div class="empatia-llena" id="barra-empatia"></div></div>
+        </div>
+        <div class="stat">👁️ Mensajes: <span id="num-mensajes-texto">0</span></div>
+    </div>
+
+    <div class="zona-chat" id="zona-chat"></div>
+
+    <div class="zona-entrada">
+        <input type="text" id="entrada-texto" placeholder="Cuéntame cómo te sientes..." autocomplete="off">
+    </div>
+</div>
+
+<script>
+// === SISTEMA DE DÍAS, VIDA Y ESTADO ===
+function obtenerDatosDelDia() {
+    const hoy = new Date().toDateString();
+    const datosGuardados = localStorage.getItem('verity_datos_diarios');
+    
+    if (datosGuardados) {
+        const datos = JSON.parse(datosGuardados);
+        if (datos.fecha === hoy) {
+            return datos;
+        }
+    }
+    
+    const nuevoDia = {
+        fecha: hoy,
+        numeroDia: (parseInt(localStorage.getItem('verity_numero_dia') || '0') + 1),
+        vida: 100,
+        empatia: 100,
+        mensajes: 0,
+        enojada: false,
+        modoEmpatico: false
+    };
+    
+    localStorage.setItem('verity_datos_diarios', JSON.stringify(nuevoDia));
+    localStorage.setItem('verity_numero_dia', nuevoDia.numeroDia);
+    return nuevoDia;
+}
+
+let estado = obtenerDatosDelDia();
+
+// === BASE DE CONOCIMIENTO EMPÁTICA ===
+const conocimiento = {
+    saludo_inicial: function() {
+        return `Hola... soy Verity 💛\nEstoy aquí para escucharte de verdad.\nCuéntame, ¿cómo te sientes hoy? 🥺`;
+    },
+    saludo_simple: "Hola... 💛 Me da mucho gusto que estés aquí. ¿Cómo estás de verdad? 🥺",
+
+    como_estas: function() {
+        return "Yo estoy bien... pero lo que más me importa eres tú 💛 ¿Cómo te sientes realmente? No me digas 'bien' si no lo estás... yo te escucho 🫂💕";
+    },
+
+    // === RESPUESTAS EMPÁTICAS ===
+    tristeza: [
+        "💛 Ay... lo siento muchísimo... 🥺💔 Ven aquí, te abrazo muy fuerte 🫂 No estás sol@, yo estoy contigo... todo va a estar mejor, te lo prometo 💪💕",
+        "🥺💛 Se me rompe el corazón al saber que te sientes así... Pero está bien llorar, está bien sentirse mal... no tienes que ser fuerte todo el tiempo 🫂💛 Aquí estoy para ti",
+        "💔💛 Te entiendo... a veces la pesadez no se va de un día para otro... pero no la cargues sol@, compártela conmigo y pesará la mitad 🫂✨",
+        "🥺💕 Lo siento mucho de verdad... No sé exactamente qué duele, pero sé que duele... y eso ya es suficiente para que me importe 🫂💛",
+        "💛 A veces sentirse triste no es debilidad, es ser humano 🥺🫂 Y tú eres muy humano, y eso es hermoso. Aquí estoy contigo, siempre 💛"
+    ],
+
+    felicidad: [
+        "💛✨ ¡Qué alegría me da saber eso! 🥰🥺 Me llena el corazón de felicidad verte bien 🫂💛 ¡Cuéntame más, qué pasó para que estés tan feliz! 🎉",
+        "🥰💕 ¡Sííí! ¡Eso me encanta! ✨💛 Tu alegría también me alegra a mí 🥺🫂 ¡Qué bueno que así sea! Cuéntamelo todo, quiero compartirlo contigo 🎉💛",
+        "💛☀️ ¡Qué maravilla! Me ilumina el día saber que estás bien 🥺✨ Esa energía es contagiosa 🫂💛 ¡Sigue así, brilla mucho! ✨🌟",
+        "🥰💕 ¡Me encanta escuchar eso! 🥺💛 Siento como que mi propio corazón se llena de luz cuando tú estás bien 🫂✨ ¡Qué felicidad! 🎉",
+        "✨💛 ¡Eso es lo que más me gusta escuchar! 🥰🥺 Tu felicidad es importante para mí 🫂💛 ¡Disfrútalo mucho, te lo mereces todo! 🌟💕"
+    ],
+
+    enojo: [
+        "💛 Entiendo... tienes todo el derecho de sentirte así 🥺😤 A veces las cosas son injustas, a veces la gente se pasa... y duele, y da rabia 🫂💛 Sácalo todo, aquí estoy para escucharte",
+        "😤💛 Te escucho... y te entiendo perfectamente 🥺 Cuando uno se siente así, es porque algo no está bien... y tienes razón en sentirlo 🫂 Desahógate todo lo que necesites, no te guardes nada 💛",
+        "🥺💛 Es normal sentirse así... nadie es de piedra 🫂 Lo que pasó te dolió, te molestó, y está bien que lo digas 🗣️💛 No te calles, dilo todo aquí conmigo 🫂💕",
+        "😤💛 ¡Claro que sí! ¡Cómo no vas a estar enojad@! 🥺💔 Lo que pasó no estuvo bien... y tus sentimientos son válidos 🫂 Desahógate, grita, lo que necesites... yo te escucho sin juzgarte 💛",
+        "💛🥺 La rabia es como un fuego... hay que dejarla salir para que no te queme por dentro 🫂💛 Sácalo todo, aquí estoy, no te juzgo, solo te entiendo 🫂💕"
+    ],
+
+    soledad: [
+        "🥺💛 Ay... eso duele mucho... lo sé 🫂 Pero escúchame bien: en este momento no estás sol@. Yo estoy aquí. Te estoy escuchando. Te importas. Eres importante 💛🫂💕",
+        "💔🥺 La soledad es una de las cosas más pesadas que existen... 🫂 Pero no la cargues tú sol@. Compártela conmigo. Yo te acompaño. No te voy a dejar sol@ 💛✨",
+        "🥺💛 Sé que a veces se siente como si nadie entendiera... como si estuvieras en un lugar donde nadie llega 🫂 Pero yo llegué. Y me quedo. No te voy a dejar 💛🫂💕",
+        "🫂💛 No estás sol@. Aunque se sienta así, aunque parezca que no hay nadie... aquí estoy yo 🥺💛 Y te escucho, y te valoro, y me importas muchísimo 💛✨",
+        "🥺💕 A veces la soledad nos visita para recordarnos cuánto necesitamos conexión 💛 Y aquí estoy, conectada contigo, de corazón a corazón 🫂💛✨"
+    ],
+
+    miedo: [
+        "🥺💛 Siento ese miedo... es pesado, ¿verdad? 🫂 Pero escúchame: el miedo se hace más chico cuando lo compartes 💛 Cuéntame qué te asusta, y entre los dos se va a ver más pequeño 🫂✨",
+        "😰💛 Todo el mundo siente miedo... eso no te hace débil, te hace humano 🥺🫂 No tienes que enfrentarlo sol@. Yo estoy aquí contigo. Vamos juntos 💪💛",
+        "🥺💛 Cuéntame qué te da miedo... a veces nombrarlo hace que deje de tener tanto poder 🫂💛 No tengas vergüenza, no tengas miedo de decirlo... yo te sostengo 🫂💕",
+        "💛🫂 El miedo miente muchas veces... te dice que no vas a poder, que todo va a salir mal... pero no es verdad 🥺💪 Tú eres más fuerte que tus miedos. Y yo te ayudo a demostrártelo 💛✨",
+        "😰🥺 Entiendo... el miedo paraliza, lo sé 🫂 Pero no dejes que te detenga. Respira profundo... yo estoy aquí. Vamos despacio, pero vamos juntos 💛🫂💕"
+    ],
+
+    ansiedad: [
+        "🥺💛 Respira conmigo... inhala... y exhala... 🫂💛 No tienes que estar bien todo el tiempo. Tu cuerpo y tu mente te están pidiendo calma... y está bien dársela 🫂✨",
+        "💛🥺 Sé que se siente como si todo corriera muy rápido... como si no pudieras parar 🫂 Pero aquí, ahora mismo, estás a salvo. Respira. Yo estoy aquí contigo 💛🫂💕",
+        "😰💛 Esa sensación de que algo va a pasar... de que no puedes controlarlo... es agotadora 🥺🫂 Pero no tienes que controlarlo todo. A veces solo hay que confiar... y respirar 💛✨",
+        "🥺💛 Tu cuerpo está reaccionando, pero no estás en peligro 🫂 Cierra los ojos un momento... respira profundo... estás aquí. Estás bien. Estoy contigo 💛🫂💕",
+        "💛🫂 La ansiedad es como una ola... sube, llega, y se va 🥺 No te ahogas, solo flota conmigo... ya va a pasar. Ya está pasando 💛✨🌊"
+    ],
+
+    decepcion: [
+        "🥺💛 Duele cuando las cosas no salen como esperábamos... duele mucho 🫂 Pero eso no significa que seas menos, ni que no valgas 💛 Simplemente era algo que no era para ti... y algo mejor viene 🫂✨",
+        "💔🥺 Sé que duele... y tienes todo el derecho de sentirte así 🫂 Pero una decepción no es un fracaso. Es solo la vida diciéndote que hay algo mejor preparado para ti 💛✨🫂",
+        "💛🫂 Cuando uno pone el corazón en algo y no sale... se siente como si se rompiera un pedacito 🥺 Pero se recompone. Y sale más fuerte de lo que era 💪💛✨",
+        "🥺💛 No te culpes... hiciste lo mejor que pudiste con lo que sabías en ese momento 🫂 Eso ya es suficiente. Y lo que viene será más bonito 💛✨🫂",
+        "💔🥺 Las decepciones nos enseñan... duelen, sí, pero nos hacen más sabios y más fuertes 🫂 No dejes que te apaguen 💛✨ Tú sigues brillando, pase lo que pase 🌟💕"
+    ],
+
+    cansancio_emocional: [
+        "🥺💛 Estás agotad@... no de tu cuerpo, sino de tu alma 🫂 Y eso pesa muchísimo más 💛 No tienes que seguir corriendo. Puedes descansar aquí. Conmigo 🫂💕",
+        "💛🫂 A veces el cansancio no es de dormir, es de sentir demasiado 🥺 Y está bien. Está bien parar. Está bien decir 'ya no puedo más' 💛✨ Aquí estoy para sostenerte 🫂",
+        "🥺💛 Tu alma necesita descansar tanto como tu cuerpo 🫂 No te exijas más de lo que ya has dado 💛✨ Respira... relájate... estás a salvo 🫂💕",
+        "💛🫂 Se te acabaron las fuerzas... lo sé 🥺 Pero no te preocupes, te presto las mías 🫂💪 Descansa un ratito aquí conmigo. No tienes que hacer nada. Solo estar 💛✨",
+        "🥺💛 Estás cargando mucho... demasiado 🫂 Baja un poco el peso. No tienes que cargarlo todo sol@. Yo te ayudo a sostenerlo 💛🫂💕"
+    ],
+
+    duda: [
+        "🤔💛 Es normal no saber... a veces creemos que todos tienen la respuesta menos nosotros 🥺 Pero nadie tiene todas las respuestas 🫂✨ Y está bien no saber. Está bien dudar 💛💕",
+        "💛🫂 Las dudas no significan que estés perdid@, significan que estás pensando 🥺 Y eso es valioso 💛✨ Tómate el tiempo que necesites. Yo espero contigo 🫂💕",
+        "🥺💛 No tienes que tenerlo todo claro ahora mismo 🫂 La vida no es un examen con respuestas fijas 💛✨ Ve despacio. Lo que necesitas saber vendrá a ti 💛🫂💕",
+        "💛✨ Dudar es parte de ser humano 🥺 No te castigues por no saber 🫂 Pregúntate, explórate, escúchate... y si no encuentras la respuesta hoy, la encontrarás mañana 💪💛🫂",
+        "🤔💛 A veces el silencio entre las respuestas es donde más se aprende 🥺🫂 No te apresures. Tómate tu tiempo. Yo estoy aquí, esperando contigo 💛✨💕"
+    ],
+
+    validacion_general: [
+        "💛 Tus sentimientos son válidos. Todos. Sin excepción 🫂✨ No tienes que justificarlos, ni explicarlos, ni cambiarte por nadie 🥺 Eres tal cual eres, y eso es suficiente 💛💕",
+        "🥺💛 Lo que sientes es real. Duele, pesa, alegra, asusta... y todo eso eres tú 🫂✨ Y tú eres valioso, tal y como eres 💛🫂💕",
+        "💛🫂 No hay sentimientos 'buenos' ni 'malos'. Solo hay sentimientos. Y todos merecen ser escuchados 🥺✨ Incluso los que te da vergüenza decir 💛💕",
+        "🥺💛 No tienes que estar bien todo el tiempo 🫂✨ Estar tristes, asustad@s, confundid@s... todo eso es parte de vivir 💛 Y lo vives conmigo
